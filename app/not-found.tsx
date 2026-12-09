@@ -1,0 +1,1 @@
+import Link from 'next/link';export default function Missing(){return <section className="shell empty"><h1>این صفحه پیدا نشد</h1><p>برای پیدا کردن حافظه یا راهنمای موردنظرت به فروشگاه سر بزن.</p><Link className="primary" href="/shop">ورود به فروشگاه</Link></section>}

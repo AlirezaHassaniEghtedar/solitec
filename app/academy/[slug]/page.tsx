@@ -1,0 +1,4 @@
+import Link from 'next/link';import {notFound} from 'next/navigation';import {articles} from '@/lib/articles';type Params=Promise<{slug:string}>;
+export function generateStaticParams(){return articles.map(({slug})=>({slug}))}
+export async function generateMetadata({params}:{params:Params}){const {slug}=await params;const a=articles.find(x=>x.slug===slug);return {title:a?.title||'مقاله پیدا نشد',description:a?.summary}}
+export default async function Article({params}:{params:Params}){const {slug}=await params;const article=articles.find(a=>a.slug===slug);if(!article)notFound();return <article className="shell reader"><Link className="crumb" href="/academy">آکادمی سیلوتک / {article.tag}</Link><h1>{article.title}</h1><p>{article.summary}</p>{article.sections.map(([h,p])=><section key={h}><h2>{h}</h2><p>{p}</p></section>)}<div className="actions">{article.links.map(([label,url])=><Link className="secondary" href={url} key={url}>{label}</Link>)}</div></article>}

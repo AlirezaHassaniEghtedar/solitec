@@ -1,0 +1,4 @@
+import Image from 'next/image';import Link from 'next/link';import {money} from '@/lib/format';import type {Offer} from '@/lib/orders';
+export type CardItem={slug:string,name:string,summary:string,image:string};
+export function Art({item,priority=false}:{item:CardItem,priority?:boolean}){return <div className="productart"><Image alt={'تصویر آموزشی '+item.name} src={item.image} width={640} height={340} unoptimized loading={priority?'eager':'lazy'}/></div>}
+export function ProductCard({item,offer}:{item:CardItem,offer:Offer}){return <Link className="productcard" href={'/product/'+item.slug+'?sku='+encodeURIComponent(offer.sku)}><Art item={item}/><div className="cardcopy"><h3>{item.name}</h3><p>{item.summary}</p><div className="cardmeta"><small>{offer.capacity}</small><strong>{offer.stock?money(offer.price):'ناموجود'}</strong></div></div></Link>}
