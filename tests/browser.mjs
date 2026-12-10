@@ -1,162 +1,249 @@
-import assert from "node:assert/strict";
-import { chromium } from "playwright";
-import { mkdir } from "node:fs/promises";
-const base = process.env.BASE_URL || "http://127.0.0.1:3140";
-const browser = await chromium.launch({
-  args: ["--enable-unsafe-swiftshader"],
-});
-const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-const page = await ctx.newPage();
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { mkdir } from 'node:fs/promises';
+
+const base = process.env.BASE_URL || 'http://127.0.0.1:3140';
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 const errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
-page.on("console", (m) => {
-  if (m.type() === "error") errors.push(m.text());
-});
-page.on("response", (r) => {
-  if (r.status() >= 400) errors.push(r.status() + " " + r.url());
-});
-page.on("requestfailed", (r) => {
-  if (!r.failure()?.errorText.includes("ABORTED")) errors.push(r.url());
-});
+
+function watch(page) {
+  page.on('pageerror', (event) => errors.push(event.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
+  });
+  page.on('requestfailed', (request) => {
+    if (!request.failure()?.errorText.includes('ABORTED'))
+      errors.push(request.url());
+  });
+}
+
+const mobile = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const page = await mobile.newPage();
+watch(page);
+
 const visit = (url) => page.goto(base + url);
-const field = (k) => page.locator('[name="' + k + '"]');
+const field = (name) => page.locator('main [name="' + name + '"]').first();
+const noOverflow = () =>
+  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
 try {
-  await visit("/compare?cat=ssd&a=RIDGE-N4-1000&b=LINE-S2-1000");
-  assert.equal(await page.locator("thead th").count(), 3);
+  await visit('/compare?cat=ssd&a=RIDGE-N4-1000&b=LINE-S2-1000');
+  assert.equal(await page.locator('thead th').count(), 3);
   assert.ok(
-    await page
-      .locator("thead")
-      .innerText()
-      .then((s) => s.includes("ریج N4") && s.includes("لاین S2")),
+    (await page.locator('thead').innerText()).includes('ریج N4') &&
+      (await page.locator('thead').innerText()).includes('لاین S2'),
   );
-  assert.ok((await page.locator(".diff").count()) > 0);
-  await field("c").selectOption("RIDGE-N3-512");
-  await page.getByRole("button", { name: "نمایش مقایسه" }).click();
-  await page.waitForSelector("thead th:nth-child(4)");
+  assert.ok((await page.locator('.diff').count()) > 0);
+  assert.ok((await page.locator('.comparetable').innerText()).includes('سرعت خواندن'));
+  assert.ok((await page.locator('.comparetable').innerText()).includes('گارانتی نمونه'));
+  await field('c').selectOption('RIDGE-N3-512');
+  await page.getByRole('button', { name: 'نمایش مقایسه' }).click();
+  await page.waitForSelector('thead th:nth-child(4)');
+  assert.ok(await noOverflow());
+
+  await page.locator('thead a').first().click();
+  await page.waitForURL('**/product/ridge-n4?sku=RIDGE-N4-1000');
+  await page.getByRole('link', { name: '۲ ترابایت', exact: true }).click();
+  await page.waitForURL('**/product/ridge-n4?sku=RIDGE-N4-2000');
+  assert.equal(await page.getByTestId('sku').innerText(), 'RIDGE-N4-2000');
   assert.ok(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
+    (await page.locator('.buyprice').innerText()).includes('۱۲٬۸۵۰٬۰۰۰'),
+  );
+  assert.ok((await page.locator('.specs').innerText()).includes('PCIe 4.0'));
+  assert.ok(await page.locator('.faqlist details').first().isVisible());
+  assert.ok((await page.locator('.cataloggrid .productcard').count()) >= 2);
+
+  await page.getByRole('button', { name: 'افزودن به سبد' }).click();
+  await page.getByRole('link', { name: 'مشاهدهٔ سبد' }).click();
+  await page.waitForSelector('.cartline');
+  await page.getByRole('button', { name: /افزایش تعداد/ }).click();
+  await page.reload();
+  await page.waitForSelector('.cartline');
+  assert.equal(await page.locator('.qty strong').innerText(), '۲');
+  await page.getByLabel('نام خریدار یا سازمان').fill('گروه آزمایشی');
+  await page.getByRole('button', { name: 'صدور پیش‌فاکتور' }).click();
+  await page.waitForURL('**/invoice/**');
+  const invoiceUrl = page.url();
+  await page.waitForSelector('article.invoice');
+  const invoiceText = await page.locator('.invoice').innerText();
+  assert.ok(invoiceText.includes('RIDGE-N4-2000') && invoiceText.includes('۲۵٬۷۰۰٬۰۰۰'));
+  assert.ok(invoiceText.includes('گروه آزمایشی'));
+  assert.ok(invoiceText.includes('پیش‌فاکتور نمونه'));
+  await mkdir('.qa', { recursive: true });
+  await page.pdf({ path: '.qa/invoice.pdf', format: 'A4', preferCSSPageSize: true });
+
+  await visit('/cart');
+  await page.getByRole('button', { name: 'حذف' }).click();
+  await page.goto(invoiceUrl);
+  await page.waitForSelector('article.invoice');
+  assert.ok((await page.locator('.buyprice').innerText()).includes('۲۵٬۷۰۰٬۰۰۰'));
+
+  await visit('/product/ridge-n3?sku=RIDGE-N3-1000');
+  assert.ok(await page.getByRole('button', { name: 'ناموجود' }).isDisabled());
+  await visit('/product/link-case');
+  assert.ok((await page.locator('.specs').innerText()).includes('بدون حافظه'));
+
+  await visit('/shop');
+  assert.equal(await page.locator('.productcard').count(), 16);
+  await field('q').fill('ريج N۴');
+  await page.getByRole('button', { name: 'اعمال فیلترها' }).click();
+  await page.waitForURL('**/shop?**');
+  assert.equal(await page.locator('.productcard').count(), 1);
+  await page.locator('.productcard').click();
+  await page.goBack();
+  assert.equal(await field('q').inputValue(), 'ريج N۴');
+
+  await visit('/shop');
+  await field('iface').selectOption('SATA III');
+  await page.getByRole('button', { name: 'اعمال فیلترها' }).click();
+  await page.waitForURL('**iface=SATA+III**');
+  assert.ok((await page.locator('.productcard').count()) > 0);
+  await page.getByRole('link', { name: /^رابط: SATA III/ }).click();
+  await page.waitForURL('**/shop');
+  assert.equal(await page.locator('.productcard').count(), 16);
+
+  await field('q').fill('missing-item');
+  await page.getByRole('button', { name: 'اعمال فیلترها' }).click();
+  await page.getByRole('heading', { name: 'نتیجه‌ای پیدا نشد' }).waitFor();
+  await page.getByRole('link', { name: 'پاک کردن فیلترها' }).click();
+  await page.waitForURL('**/shop');
+  assert.equal(await page.locator('.productcard').count(), 16);
+
+  await visit('/advisor');
+  await page.getByRole('button', { name: 'بعدی' }).click();
+  await page.getByRole('button', { name: 'بعدی' }).click();
+  await page.locator('.option', { hasText: 'تولید محتوا و تدوین' }).click();
+  await page.getByRole('button', { name: 'بعدی' }).click();
+  await field('gb').selectOption('1000');
+  await page.getByRole('button', { name: 'بعدی' }).click();
+  await field('budget').fill('abc');
+  await page.getByRole('button', { name: 'بعدی' }).click();
+  assert.match(await page.locator('.advisorform .error').innerText(), /بودجه/);
+  await field('budget').fill('۲۰۰۰۰۰۰۰');
+  await page.getByRole('button', { name: 'بعدی' }).click();
+  await page.getByRole('button', { name: 'پیدا کردن حافظه' }).click();
+  await page.getByRole('heading', { name: 'رابط دستگاه را بررسی کن' }).waitFor();
+
+  await page.getByRole('button', { name: 'بازگشت به انتخاب رابط' }).click();
+  await field('interface').selectOption('SATA III');
+  for (let index = 0; index < 4; index += 1)
+    await page.getByRole('button', { name: 'بعدی' }).click();
+  await page.getByRole('button', { name: 'پیدا کردن حافظه' }).click();
+  assert.ok((await page.locator('.adviselist').innerText()).includes('دلیل پیشنهاد'));
+  assert.ok((await page.locator('.adviselist').innerText()).includes('محدودیت'));
+  assert.ok((await page.locator('a[href*="/product/"]').count()) > 0);
+
+  await visit('/academy');
+  assert.equal(await page.locator('.articlebrowser .articlecard').count(), 10);
+  await page.getByRole('searchbox').fill('SATA');
+  assert.ok((await page.locator('.articlebrowser .articlecard').count()) >= 1);
+  await page.getByRole('searchbox').fill('');
+
+  await visit('/academy/same-capacity');
+  assert.equal(await page.locator('.articlesection').count(), 4);
+  assert.equal(await page.locator('.toc a').count(), 4);
+  assert.ok((await page.locator('aside.toc').innerText()).includes('فهرست مطالب'));
+  assert.ok(
+    (await page.locator('script[type="application/ld+json"]').first().innerText()).includes(
+      'Article',
     ),
   );
-  await page.locator("thead a").first().click();
-  await page.waitForURL("**/product/ridge-n4?sku=RIDGE-N4-1000");
-  await page.getByRole("link", { name: "۲ ترابایت", exact: true }).click();
-  await page.waitForURL("**/product/ridge-n4?sku=RIDGE-N4-2000");
-  assert.equal(await page.getByTestId("sku").innerText(), "RIDGE-N4-2000");
-  assert.ok(
-    await page
-      .locator(".buyprice")
-      .innerText()
-      .then((s) => s.includes("۱۲٬۸۵۰٬۰۰۰")),
-  );
-  await page.getByRole("button", { name: "افزودن به سبد" }).click();
-  await page.getByRole("link", { name: "مشاهدهٔ سبد" }).click();
-  await page.waitForSelector(".cartline");
-  await page.getByRole("button", { name: /افزایش تعداد/ }).click();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(120);
+  const progress = await page
+    .getByRole('progressbar', { name: 'پیشرفت مطالعه' })
+    .getAttribute('aria-valuenow');
+  assert.ok(Number(progress) >= 90);
+
+  await visit('/business');
+  await page.getByRole('button', { name: 'ثبت درخواست نمایشی' }).click();
+  assert.ok((await page.locator('[aria-invalid=true]').count()) >= 3);
+  await field('org').fill('گروه نمونه');
+  await field('contact').fill('demo@example.com');
+  await field('sku').selectOption('RIDGE-N4-2000');
+  await field('qty').fill('۳');
+  await page.getByRole('button', { name: 'ثبت درخواست نمایشی' }).click();
+  await page.getByRole('heading', { name: 'رسید درخواست سازمانی' }).waitFor();
+  assert.match(await page.getByRole('status').innerText(), /ORG-[0-9A-F]{8}/);
+  const receipt = await page.getByRole('status').innerText();
   await page.reload();
-  await page.waitForSelector(".cartline");
-  assert.equal(await page.locator(".qty strong").innerText(), "۲");
-  await page.getByRole("button", { name: "صدور پیش‌فاکتور" }).click();
-  await page.waitForURL("**/invoice/**");
-  const invoiceUrl = page.url();
-  await page.waitForSelector("article.invoice");
-  assert.ok(
-    await page
-      .locator(".invoice")
-      .innerText()
-      .then((s) => s.includes("RIDGE-N4-2000") && s.includes("۲۵٬۷۰۰٬۰۰۰")),
-  );
-  await mkdir(".qa", { recursive: true });
-  await page.pdf({
-    path: ".qa/invoice.pdf",
-    format: "A4",
-    preferCSSPageSize: true,
-  });
-  await visit("/cart");
-  await page.getByRole("button", { name: "حذف" }).click();
-  await page.goto(invoiceUrl);
-  await page.waitForSelector("article.invoice");
-  assert.ok(
-    (await page.locator(".buyprice").innerText()).includes("۲۵٬۷۰۰٬۰۰۰"),
-  );
-  await visit("/product/bank-d5");
-  assert.ok(await page.getByRole("button", { name: "ناموجود" }).isDisabled());
-  await visit("/shop");
-  assert.equal(await page.locator(".productcard").count(), 12);
-  await field("q").fill("ريج N۴");
-  await page.getByRole("button", { name: "اعمال فیلترها" }).click();
-  await page.waitForURL("**/shop?**");
-  assert.equal(await page.locator(".productcard").count(), 1);
-  await page.locator(".productcard").click();
-  await page.goBack();
-  assert.equal(await field("q").inputValue(), "ريج N۴");
-  await field("q").fill("missing-item");
-  await page.getByRole("button", { name: "اعمال فیلترها" }).click();
-  await page.getByRole("heading", { name: "نتیجه‌ای پیدا نشد" }).waitFor();
-  await page.getByRole("link", { name: "پاک کردن فیلترها" }).click();
-  await page.waitForURL("**/shop");
-  assert.equal(await page.locator(".productcard").count(), 12);
-  await visit("/advisor");
-  await page.getByRole("button", { name: "پیدا کردن حافظه" }).click();
-  await page
-    .getByRole("heading", { name: "رابط دستگاه را بررسی کن" })
-    .waitFor();
-  await field("interface").selectOption("SATA III");
-  await field("budget").fill("۱");
-  await page.getByRole("button", { name: "پیدا کردن حافظه" }).click();
-  await page
-    .getByRole("heading", { name: "حافظه‌ای با این شرایط پیدا نشد" })
-    .waitFor();
-  await field("budget").fill("۱۰۰۰۰۰۰۰");
-  await page.getByRole("button", { name: "پیدا کردن حافظه" }).click();
-  assert.ok((await page.locator('a[href*="/product/line-s2"]').count()) > 0);
-  await visit("/business");
-  await page.getByRole("button", { name: "ثبت درخواست نمایشی" }).click();
-  assert.ok((await page.locator("[aria-invalid=true]").count()) >= 3);
-  await field("org").fill("گروه نمونه");
-  await field("contact").fill("demo@example.com");
-  await field("sku").selectOption("RIDGE-N4-2000");
-  await field("qty").fill("۳");
-  await page.getByRole("button", { name: "ثبت درخواست نمایشی" }).click();
-  await page.getByRole("heading", { name: "رسید درخواست سازمانی" }).waitFor();
-  assert.match(await page.getByRole("status").innerText(), /ORG-[0-9A-F]{8}/);
-  const receipt = await page.getByRole("status").innerText();
-  await page.reload();
-  await page.getByRole("button", { name: "مشاهدهٔ آخرین رسید" }).click();
-  assert.equal(await page.getByRole("status").innerText(), receipt);
-  await page.evaluate(() =>
-    localStorage.setItem("silotec.v1.cart", "bad json"),
-  );
-  await visit("/cart");
-  await page.getByRole("heading", { name: "سبد خریدت خالی است" }).waitFor();
+  await page.getByRole('button', { name: 'مشاهدهٔ آخرین رسید' }).click();
+  assert.equal(await page.getByRole('status').innerText(), receipt);
+
+  await page.evaluate(() => localStorage.setItem('silotec.v1.cart', 'bad json'));
+  await visit('/cart');
+  await page.getByRole('heading', { name: 'سبد خریدت خالی است' }).waitFor();
+
+  await visit('/');
+  await page.getByRole('button', { name: 'جست‌وجو در سایت' }).click();
+  await page.getByRole('dialog').waitFor();
+  await page.locator('#site-search').fill('پورت');
+  await page.getByRole('button', { name: 'جست‌وجو', exact: true }).click();
+  await page.waitForURL('**/shop?q=**');
+  assert.ok((await page.locator('.productcard').count()) > 0);
+
+  await visit('/about');
+  assert.ok((await page.locator('h1').innerText()).includes('سیلوتک'));
+  assert.ok((await page.locator('.aboutside').innerText()).includes('نمایشی'));
+
   for (const url of [
-    "/shop",
-    "/academy",
-    "/academy/same-capacity",
-    "/academy/ssd-health",
-    "/academy/usb-interfaces",
-    "/advisor",
-    "/business",
-    "/compare",
-    "/product/line-s2",
+    '/shop',
+    '/academy',
+    '/academy/ssd-health',
+    '/academy/usb-interfaces',
+    '/advisor',
+    '/business',
+    '/compare',
+    '/product/line-s2',
+    '/about',
+    '/cart',
   ]) {
     await visit(url);
-    assert.ok(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-      url,
-    );
-    assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
+    assert.ok(await noOverflow(), url);
+    assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
     assert.match(
-      await page.locator("meta[name=robots]").getAttribute("content"),
+      await page.locator('meta[name=robots]').getAttribute('content'),
       /noindex/,
     );
   }
+
+  const xml = await mobile.request.get(base + '/rss.xml');
+  assert.equal(xml.status(), 200);
+  assert.match(await xml.text(), /<rss/);
+  const map = await mobile.request.get(base + '/sitemap.xml');
+  assert.equal(map.status(), 200);
+  assert.match(await map.text(), /academy\/same-capacity/);
+  const robots = await mobile.request.get(base + '/robots.txt');
+  assert.match(await robots.text(), /Disallow: \//);
+
+  const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const wide = await desktop.newPage();
+  watch(wide);
+  for (const url of ['/', '/shop', '/academy', '/academy/backup-321', '/compare?cat=external']) {
+    await wide.goto(base + url);
+    assert.ok(
+      await wide.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      url,
+    );
+  }
+  await wide.goto(base + '/shop');
+  assert.equal(await wide.locator('.articlecard').count(), 0);
+  await wide.goto(base + '/academy');
+  await wide.getByRole('button', { name: 'راهنمای انتخاب' }).click();
+  assert.ok((await wide.locator('.articlebrowser .articlecard').count()) >= 1);
+  await wide.screenshot({ path: '.qa/desktop-academy.png', fullPage: false });
+  await desktop.close();
+
   assert.deepEqual(errors, []);
   console.log(
-    "Passed comparison, SKU selection, purchase, refresh, immutable A4 invoice, stock, Persian search, history, advisor, business validation, damaged local storage, articles and mobile pages.",
+    'Passed comparison, product, cart, immutable invoice with buyer, catalog filters, ' +
+      'advisor wizard, article reader, business form, search dialog, damaged storage, ' +
+      'SEO routes and desktop/mobile overflow checks.',
   );
 } finally {
+  await mobile.close();
   await browser.close();
 }

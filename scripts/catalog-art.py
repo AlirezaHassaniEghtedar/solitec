@@ -7,11 +7,13 @@ out=Path('public/catalog')
 out.mkdir(parents=True,exist_ok=True)
 models=[
  ('ridge-n4','M.2','RIDGE N4'),('line-s2','SATA','LINE S2'),('ridge-n3','M.2','RIDGE N3'),
- ('vault-d','HDD','VAULT D'),('vault-p','portable','VAULT P'),('bank-d4','DIMM','BANK D4'),
- ('bank-s4','SO-DIMM','BANK S4'),('bank-d5','DIMM','BANK D5'),('port-a','USB-A','PORT A'),
- ('port-c','USB-C','PORT C'),('frame-sd','SD','FRAME SD'),('frame-micro','microSD','FRAME µ')]
+ ('vault-d','HDD','VAULT D'),('vault-h','HDD','VAULT H'),('vault-p','portable','VAULT P'),
+ ('vault-x','enclosure','VAULT X'),('vault-slim','enclosure','VAULT SLIM'),
+ ('port-a','USB-A','PORT A'),('port-c','USB-C','PORT C'),('port-duo','USB-C','PORT DUO'),
+ ('frame-sd','SD','FRAME SD'),('frame-micro','microSD','FRAME µ'),('frame-pro','microSD','FRAME PRO'),
+ ('link-case','enclosure','LINK CASE'),('link-adapter','adapter','LINK ADAPTER')]
 for slug,kind,title in models:
- w,d,h={'M.2':(440,122,17),'SATA':(310,215,24),'HDD':(325,224,45),'portable':(328,193,30),'DIMM':(445,118,10),'SO-DIMM':(351,146,10),'USB-A':(290,100,27),'USB-C':(285,94,28),'SD':(197,230,9),'microSD':(197,211,7)}[kind]
+ w,d,h={'M.2':(440,122,17),'SATA':(310,215,24),'HDD':(325,224,45),'portable':(328,193,30),'enclosure':(300,150,26),'adapter':(262,120,12),'USB-A':(290,100,27),'USB-C':(285,94,28),'SD':(197,230,9),'microSD':(197,211,7)}[kind]
  unit=1.55
  def proj(x,z,y=0):
   return ((320+(x-w*.5)*.94+(z-d*.5)*.49)*unit,(178-(x-w*.5)*.22+(z-d*.5)*.63-y*.87)*unit)
@@ -68,6 +70,21 @@ for slug,kind,title in models:
    for a,ww in [(38,62),(107,34)]:
     block(a,d-1,ww,6,4,8,'#171e26',cut=0)
     for i in range(int(ww/5)):rect(a+3+i*5,d+2,2,3,12,'#c79b58')
+ elif kind=='enclosure':
+  block(0,0,w,d,0,h,'#33475e','#26384b','#182838',16)
+  rect(w*.16,16,w*.56,d-32,h+1,'#22313f')
+  rect(w*.28,26,w*.32,d-52,h+2,'#47617a')
+  for i in range(9):rect(w*.30+i*w*.031,30,2,d-58,h+3,'#2b3d4f')
+  rect(w-19,d*.42,3,d*.16,h+2,'#40bdff')
+  label(title,w*.16,d*.82,h+2,.62)
+  for x,z in [(10,10),(w-10,10),(10,d-10),(w-10,d-10)]:screw(x,z,h+1)
+ elif kind=='adapter':
+  block(0,0,w,d,0,h,'#1d2a38','#2b3b4c','#111c27',10)
+  block(6,14,w*.34,d-28,0,h+3,'#c8d2d9','#87939e','#7a8995',4)
+  for z in (30,d-38):rect(15,z,9,8,h+4,'#405268')
+  rect(w*.52,d*.30,w*.32,d*.42,h+1,'#334b62')
+  rect(w*.82,d*.44,w*.13,d*.13,h+2,'#40bdff')
+  label(title,w*.14,d*.86,h+2,.52)
  elif kind.startswith('USB'):
   block(2,16,79,d-32,0,h-3,'#c8d2d9','#87939e','#7a8995',3 if kind=='USB-A' else 10)
   if kind=='USB-A':
