@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { PageTitle } from '@/components/PageTitle';
 import { ArticleCard, toSummary } from '@/components/Articles';
 import ArticleBrowser from '@/components/ArticleBrowser';
+import { VideoCard } from '@/components/Videos';
+import { videos } from '@/lib/videos';
 import {
   articleCategories,
   articles,
@@ -52,6 +54,27 @@ export default function Academy() {
         items={articles.map(toSummary)}
         categories={articleCategories}
       />
+
+      <div className="block" id="videos">
+        <div className="sectionhead spread">
+          <div>
+            <div className="section-tag">ویدیو</div>
+            <h2>آکادمی ویدیویی</h2>
+            <p>
+              ضبط‌های کوتاه از همین نسخهٔ نمایشی: آناتومی SSD و یک دور کامل با
+              مشاور.
+            </p>
+          </div>
+          <Link className="linktext" href="/academy/videos">
+            همهٔ {videos.length} ویدیو
+          </Link>
+        </div>
+        <div className="videogrid">
+          {videos.map((video) => (
+            <VideoCard key={video.slug} video={video} />
+          ))}
+        </div>
+      </div>
 
       <div className="block">
         <h2>موضوع‌های پیشنهادی</h2>

@@ -2214,3 +2214,113 @@ p {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---------- Video academy ---------- */
+
+.videonote {
+  margin-block: var(--space-4) var(--space-5);
+}
+
+.videogrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.videocard {
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--ink-900);
+  background: #fff;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.videocard:hover {
+  border-top-color: var(--blue-600);
+}
+
+.videocard a {
+  display: block;
+  height: 100%;
+}
+
+.videothumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--ink-900);
+}
+
+.videothumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.videoplay {
+  position: absolute;
+  inset-inline-start: var(--space-4);
+  inset-block-end: var(--space-4);
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ink-900);
+}
+
+.videotime {
+  position: absolute;
+  inset-inline-end: var(--space-3);
+  inset-block-end: var(--space-3);
+  padding: 1px 8px;
+  font-size: var(--text-caption);
+  color: #fff;
+  background: rgba(7, 20, 38, 0.82);
+}
+
+.videocopy {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.videocopy h3 {
+  font-size: 1.14rem;
+  line-height: 1.6;
+}
+
+.videocopy p {
+  font-size: 0.88rem;
+  line-height: 1.85;
+  color: var(--muted);
+}
+
+.videofigure {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-6);
+}
+
+.videoplayer {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  background: var(--ink-900);
+}
+
+@media (max-width: 850px) {
+  .videogrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.videofilter {
+  grid-template-columns: 1fr;
+}
+
+.videoback {
+  margin-block-end: var(--space-4);
+}

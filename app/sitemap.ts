@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { articles } from '@/lib/articles';
 import { items } from '@/lib/store';
+import { videos } from '@/lib/videos';
 import { siteUrl } from '@/lib/seo';
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -22,6 +23,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified: updated,
   }));
 
+  const clips: MetadataRoute.Sitemap = videos.map((video) => ({
+    url: siteUrl + '/academy/videos/' + video.slug,
+    changeFrequency: 'yearly',
+    priority: 0.5,
+    lastModified: new Date(video.recordedAt),
+  }));
+
   const posts: MetadataRoute.Sitemap = articles.map((article) => ({
     url: siteUrl + '/academy/' + article.slug,
     changeFrequency: 'yearly',
@@ -29,5 +37,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     lastModified: new Date(article.updatedAt),
   }));
 
-  return [...staticPages, ...products, ...posts];
+  return [...staticPages, ...products, ...posts, ...clips];
 }

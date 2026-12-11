@@ -7,6 +7,8 @@ import {
 } from '@/lib/store';
 import { ProductCard } from './ProductCard';
 import { ArticleList } from './Articles';
+import { VideoCard } from './Videos';
+import { videos } from '@/lib/videos';
 import { Icon } from './Icons';
 
 const featuredProducts = items.slice(0, 4);
@@ -110,10 +112,28 @@ export default function Landing() {
         <ArticleList limit={3} />
       </section>
 
+      <section className="shell homesection" id="videos">
+        <div className="sectionhead spread">
+          <div>
+            <div className="section-tag">۰۶ / ویدیو</div>
+            <h2>حافظه را در حرکت ببین</h2>
+            <p>دو ضبط کوتاه از همین سایت: آناتومی SSD و یک دور کامل با مشاور.</p>
+          </div>
+          <Link className="linktext" href="/academy/videos">
+            آکادمی ویدیویی
+          </Link>
+        </div>
+        <div className="videogrid">
+          {videos.map((video) => (
+            <VideoCard key={video.slug} video={video} />
+          ))}
+        </div>
+      </section>
+
       <section className="shell homesection" id="business">
         <div className="businessband">
           <div>
-            <div className="section-tag">۰۶ / سازمانی</div>
+            <div className="section-tag">۰۷ / سازمانی</div>
             <h2>برای یک تیم حافظه تهیه می‌کنید؟</h2>
             <p>
               مدل، ظرفیت و تعداد موردنیاز را برای درخواست سازمانی ثبت کنید. رسید
@@ -134,7 +154,7 @@ export default function Landing() {
       <section className="shell homesection" id="brand">
         <div className="brandband">
           <div className="brandband-copy">
-            <div className="section-tag">۰۷ / سیلوتک</div>
+            <div className="section-tag">۰۸ / سیلوتک</div>
             <h2>انتخاب درست، پیش از خرید</h2>
             <p>
               سیلوتک یک فروشگاه عمومی نیست. تمرکز ما روی حافظه، تجهیزات

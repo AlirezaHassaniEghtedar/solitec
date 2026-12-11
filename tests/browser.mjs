@@ -142,6 +142,25 @@ try {
   assert.ok((await page.locator('.articlebrowser .articlecard').count()) >= 1);
   await page.getByRole('searchbox').fill('');
 
+  await visit('/academy/videos');
+  assert.equal(await page.locator('.videocard').count(), 2);
+  assert.ok((await page.locator('.videonote').innerText()).includes('دمو'));
+  await page.getByRole('button', { name: 'راهنمای انتخاب', exact: true }).click();
+  assert.equal(await page.locator('.videocard').count(), 1);
+  assert.ok((await page.locator('.resultcount').innerText()).includes('۱'));
+  await page.getByRole('button', { name: 'همه', exact: true }).click();
+  assert.equal(await page.locator('.videocard').count(), 2);
+  await page.locator('.videocard a').first().click();
+  await page.waitForURL('**/academy/videos/ssd-anatomy');
+  await page.waitForSelector('video.videoplayer');
+  assert.equal(
+    await page.locator('video.videoplayer source').getAttribute('src'),
+    '/video/ssd-anatomy.mp4',
+  );
+  assert.equal(await page.locator('.videoplayer').getAttribute('preload'), 'metadata');
+  assert.equal(await page.locator('.videogrid .videocard').count(), 1);
+  assert.ok(await noOverflow());
+
   await visit('/academy/same-capacity');
   assert.equal(await page.locator('.articlesection').count(), 4);
   assert.equal(await page.locator('.toc a').count(), 4);
@@ -201,7 +220,30 @@ try {
   assert.ok((await page.locator('.invoicehistory').innerText()).includes('ST-'));
   await page.reload();
   await page.waitForSelector('.accountcard');
+
+  // Buyer details written in the cart must leave with the account.
+  await visit('/product/ridge-n4?sku=RIDGE-N4-1000');
+  await page.getByRole('button', { name: 'افزودن به سبد' }).click();
+  await page.getByRole('link', { name: 'مشاهدهٔ سبد' }).click();
+  await page.waitForSelector('.buyerform');
+  await field('buyerName').fill('کاربر آزمایشی');
+  await field('buyerContact').fill('test@example.com');
+  assert.ok(
+    (await page.evaluate(() => localStorage.getItem('silotec.v1.buyer'))).includes(
+      'test@example.com',
+    ),
+  );
+  await visit('/account');
+  await page.waitForSelector('.accountcard');
   await page.getByRole('button', { name: 'خروج از حساب' }).click();
+  await page.waitForSelector('.accountform');
+  await visit('/cart');
+  await page.waitForSelector('.buyerform');
+  assert.equal(await field('buyerName').inputValue(), '');
+  assert.equal(await field('buyerContact').inputValue(), '');
+  assert.equal(await page.evaluate(() => localStorage.getItem('silotec.v1.buyer')), null);
+  await visit('/account');
+  await page.waitForSelector('.accountform');
   await page.waitForSelector('.accountform');
   await field('accountName').fill('ک');
   await field('accountEmail').fill('bad');
@@ -219,6 +261,8 @@ try {
     '/product/line-s2',
     '/about',
     '/account',
+    '/academy/videos',
+    '/academy/videos/advisor-tour',
     '/cart',
   ]) {
     await visit(url);
@@ -260,7 +304,7 @@ try {
   assert.deepEqual(errors, []);
   console.log(
     'Passed comparison, product, cart, immutable invoice with buyer, demo account, ' +
-      'catalog filters, advisor wizard, article reader, business form, search dialog, ' +
+      'sign-out clearing buyer details, video academy, catalog filters, advisor wizard, article reader, business form, search dialog, ' +
       'damaged storage, SEO routes and desktop/mobile overflow checks.',
   );
 } finally {

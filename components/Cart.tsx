@@ -69,21 +69,25 @@ export function Cart({ offers }: { offers: Offer[] }) {
   const router = useRouter();
 
   useEffect(() => {
-    const refresh = () => setRows(cleanCart(readLocal('cart'), offers));
-    refresh();
-    const frame = requestAnimationFrame(() => {
+    const sync = () => {
+      setRows(cleanCart(readLocal('cart'), offers));
       const stored = readLocal('buyer');
-      if (validBuyer(stored) && stored.name.trim()) {
+      if (validBuyer(stored) && (stored.name.trim() || stored.contact.trim())) {
         setBuyer(stored);
         return;
       }
       const account = readAccount(readLocal('account'));
-      if (account) setBuyer({ name: account.name, contact: account.email });
-    });
-    window.addEventListener('storage', refresh);
+      setBuyer(
+        account
+          ? { name: account.name, contact: account.email }
+          : { name: '', contact: '' },
+      );
+    };
+    const frame = requestAnimationFrame(sync);
+    window.addEventListener('storage', sync);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('storage', refresh);
+      window.removeEventListener('storage', sync);
     };
   }, [offers]);
 

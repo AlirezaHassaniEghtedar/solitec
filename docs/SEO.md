@@ -18,6 +18,8 @@ NEXT_PUBLIC_ALLOW_INDEX=1
 - `app/layout.tsx`: `metadataBase`، قالب عنوان، توضیح، Open Graph، Twitter Card، `applicationName` و robots.
 - هر صفحه `title`، `description` و `alternates.canonical` مستقل دارد.
 - صفحهٔ مقاله `openGraph.type = 'article'` با زمان انتشار، به‌روزرسانی، نویسنده و برچسب‌ها دارد.
+- صفحهٔ ویدیو `openGraph.type = 'video.other'` با تصویر نخست ویدیو دارد.
+- `app/opengraph-image.png` تصویر اشتراک‌گذاری ۱۲۰۰ در ۶۳۰ است. با `node scripts/og.mjs` و همان فونت سایت ساخته می‌شود؛ پس متن فارسی درست می‌نشیند.
 - نام لاتین و SKU با `<bdi>` نمایش داده می‌شوند تا جهت متن در RTL خراب نشود.
 
 ## دادهٔ ساختاریافته
@@ -27,11 +29,16 @@ NEXT_PUBLIC_ALLOW_INDEX=1
 - `Article`: عنوان، توضیح، زبان، تاریخ‌ها، نویسنده، ناشر، بخش و کلیدواژه‌ها.
 - `BreadcrumbList`: خانه، آکادمی، مقاله.
 
+در صفحهٔ ویدیو:
+
+- `VideoObject`: نام، توضیح، تصویر، تاریخ ضبط، طول (`PT32S`) و نشانی فایل.
+- `BreadcrumbList`: خانه، آکادمی، آکادمی ویدیویی، ویدیو.
+
 داده از فایل محتوا ساخته می‌شود و ورودی کاربر در آن نمی‌رود.
 
 ## نقشهٔ سایت و RSS
 
-- `app/sitemap.ts` همهٔ صفحه‌های ثابت، ۱۶ محصول و ۱۰ مقاله را برمی‌گرداند (۴۰ مسیر).
+- `app/sitemap.ts` هفت صفحهٔ ثابت، ۱۶ محصول، ۱۰ مقاله و دو ویدیو را برمی‌گرداند (۳۵ مسیر).
 - `app/rss.xml/route.ts` فید RSS 2.0 با عنوان، لینک، توضیح، دسته و تاریخ انتشار می‌سازد.
 - `app/robots.ts` در حالت ایندکس، sitemap و host را اعلام می‌کند.
 
@@ -44,6 +51,8 @@ NEXT_PUBLIC_ALLOW_INDEX=1
 /compare?cat=ssd&a=...&b=...
 /academy
 /academy/same-capacity
+/academy/videos
+/academy/videos/ssd-anatomy
 /advisor
 /business
 /about

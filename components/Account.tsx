@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { readLocal, writeLocal } from '@/lib/local';
+import { readLocal, removeLocal, writeLocal } from '@/lib/local';
 import {
   accountProblem,
   makeAccount,
@@ -67,7 +67,9 @@ export default function Account() {
   }
 
   function signOut() {
-    writeLocal('account', null);
+    // The buyer details may be a copy of the account, so they leave with it.
+    removeLocal('account');
+    removeLocal('buyer');
     setAccount(null);
     setName('');
     setEmail('');
