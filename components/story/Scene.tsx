@@ -52,6 +52,7 @@ function Assembly({ motion, onReady, onFailure, anchors }: Props) {
     const finish = ease(0.66, 0.88, p);
     const hand = handWeight(s);
     model.lid.position.set(0.28 * open, 1.7 * open, -0.3 * open);
+    model.fins.position.set(0.05 * open, 0.6 * open, -0.05 * open);
     model.pad.position.set(0.12 * pad, 0.79 * pad, -0.12 * pad);
     model.board.position.set(0, -0.42 * open, 0.12 * open);
     model.screws.position.copy(model.lid.position);
@@ -86,7 +87,11 @@ function Assembly({ motion, onReady, onFailure, anchors }: Props) {
             ? model.lid
             : el.dataset.part === "pad"
               ? model.pad
-              : model.board;
+              : el.dataset.part === "fins"
+                ? model.fins
+                : el.dataset.part === "screws"
+                  ? model.screws
+                  : model.board;
         const pos = new THREE.Vector3(
           Number(el.dataset.x),
           Number(el.dataset.y),

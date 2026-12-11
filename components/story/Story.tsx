@@ -229,10 +229,19 @@ export default function Story() {
             کالبدشکافی حافظه
             <i />
           </div>
-          <h1>
-            {chapters[chapter][0]} <em>{chapters[chapter][1]}</em>
-          </h1>
-          <p>{chapters[chapter][2]}</p>
+          <div className="copydeck">
+            {chapters.map((copy, index) => (
+              <div
+                key={copy[0]}
+                className={"copyline" + (index === chapter ? " on" : "")}
+              >
+                <h1 aria-hidden={index !== chapter}>
+                  {copy[0]} <em>{copy[1]}</em>
+                </h1>
+                <p aria-hidden={index !== chapter}>{copy[2]}</p>
+              </div>
+            ))}
+          </div>
         </div>
         <div
           className={"modelspace" + (manual ? " manual" : "")}
@@ -353,6 +362,24 @@ export default function Story() {
               data-y=".235"
             >
               NAND
+            </span>
+            <span
+              hidden={chapter !== 2}
+              data-part="fins"
+              data-x="-1.5"
+              data-z="-.45"
+              data-y="1"
+            >
+              فین‌های هیت‌سینک
+            </span>
+            <span
+              hidden={chapter !== 2}
+              data-part="screws"
+              data-x="-3.08"
+              data-z="-.7"
+              data-y=".8"
+            >
+              پیچ‌ها
             </span>
             <span hidden={chapter !== 2} data-x="3.4" data-z=".8" data-y=".037">
               برد

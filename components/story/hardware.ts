@@ -64,6 +64,7 @@ function decal(
 export function createHardware() {
   const root = new T.Group(),
     lid = new T.Group(),
+    fins = new T.Group(),
     pad = new T.Group(),
     board = new T.Group(),
     screws = new T.Group();
@@ -71,8 +72,9 @@ export function createHardware() {
   board.name = "PCB";
   pad.name = "ThermalPad";
   lid.name = "HeatSink";
+  fins.name = "HeatFins";
   screws.name = "Screws";
-  root.add(board, pad, lid, screws);
+  root.add(board, pad, lid, fins, screws);
   const pcb = metal("#122b31", 0.59, 0.18),
     edge = metal("#6c7765", 0.68, 0.22),
     nickel = metal("#b4c0ca", 0.27, 0.86),
@@ -288,7 +290,8 @@ export function createHardware() {
   add(lid, surface(body, 0.15, 0.033), black, 0, 0.357, 0);
   add(lid, surface(body, 0.053, 0.019), rim, 0, 0.485, 0);
   add(lid, surface(body, 0.079, 0.021), top, 0, 0.547, 0);
-  // The thin top plate and the separate raised fins share the heat spreader.
+  // The thin top plate stays on the lid. The raised fins are their own group so the
+  // story can lift them off the plate and label them separately.
   const flute: Point[] = [
     [-3.31, -0.66],
     [-3.09, -0.921],
@@ -307,7 +310,7 @@ export function createHardware() {
       [end + 0.12, -0.9],
       [end, -0.9],
     ];
-    add(lid, surface(fp, 0.121, 0.016), i % 5 === 0 ? rim : top, 0, 0.63, 0);
+    add(fins, surface(fp, 0.121, 0.016), i % 5 === 0 ? rim : top, 0, 0.63, 0);
   }
   // Map a brushed finish in physical model coordinates so the grain follows the machining.
   const grain = document.createElement("canvas");
@@ -377,7 +380,7 @@ export function createHardware() {
     board.add(marker);
   }
   // Combine static geometry by material per moving part. Named anchors and screws stay separate.
-  for (const group of [board, pad, lid]) {
+  for (const group of [board, pad, lid, fins]) {
     const buckets = new Map<T.Material, T.BufferGeometry[]>();
     for (const child of [...group.children]) {
       if (!(child instanceof T.Mesh) || child.material.transparent) continue;
@@ -404,6 +407,7 @@ export function createHardware() {
     board,
     pad,
     lid,
+    fins,
     screws,
     dispose() {
       const mats = new Set<T.Material>();
