@@ -189,6 +189,25 @@ try {
   assert.ok((await page.locator('h1').innerText()).includes('سیلوتک'));
   assert.ok((await page.locator('.aboutside').innerText()).includes('نمایشی'));
 
+  await visit('/account');
+  await page.waitForSelector('.accountform');
+  assert.ok((await page.locator('.accountintro').innerText()).includes('نمایشی'));
+  await field('accountName').fill('کاربر آزمایشی');
+  await field('accountEmail').fill('test@example.com');
+  await page.getByRole('button', { name: 'ثبت‌نام و ورود' }).click();
+  await page.waitForSelector('.accountcard');
+  assert.ok((await page.locator('.accountcard').innerText()).includes('کاربر آزمایشی'));
+  assert.ok((await page.locator('.accountcard').innerText()).includes('test@example.com'));
+  assert.ok((await page.locator('.invoicehistory').innerText()).includes('ST-'));
+  await page.reload();
+  await page.waitForSelector('.accountcard');
+  await page.getByRole('button', { name: 'خروج از حساب' }).click();
+  await page.waitForSelector('.accountform');
+  await field('accountName').fill('ک');
+  await field('accountEmail').fill('bad');
+  await page.getByRole('button', { name: 'ثبت‌نام و ورود' }).click();
+  assert.ok((await page.locator('.accountform .error').innerText()).includes('نام'));
+
   for (const url of [
     '/shop',
     '/academy',
@@ -199,6 +218,7 @@ try {
     '/compare',
     '/product/line-s2',
     '/about',
+    '/account',
     '/cart',
   ]) {
     await visit(url);
@@ -239,9 +259,9 @@ try {
 
   assert.deepEqual(errors, []);
   console.log(
-    'Passed comparison, product, cart, immutable invoice with buyer, catalog filters, ' +
-      'advisor wizard, article reader, business form, search dialog, damaged storage, ' +
-      'SEO routes and desktop/mobile overflow checks.',
+    'Passed comparison, product, cart, immutable invoice with buyer, demo account, ' +
+      'catalog filters, advisor wizard, article reader, business form, search dialog, ' +
+      'damaged storage, SEO routes and desktop/mobile overflow checks.',
   );
 } finally {
   await mobile.close();

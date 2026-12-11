@@ -95,6 +95,9 @@ export default function RootLayout({
                 <h2 id="footer-brand">سیلوتک</h2>
                 <ul>
                   <li>
+                    <Link href="/account">حساب کاربری</Link>
+                  </li>
+                  <li>
                     <Link href="/about">درباره ما</Link>
                   </li>
                   <li>

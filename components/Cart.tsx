@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { readLocal, writeLocal } from '@/lib/local';
+import { readAccount } from '@/lib/account';
 import {
   billTotal,
   cleanCart,
@@ -72,7 +73,12 @@ export function Cart({ offers }: { offers: Offer[] }) {
     refresh();
     const frame = requestAnimationFrame(() => {
       const stored = readLocal('buyer');
-      if (validBuyer(stored)) setBuyer(stored);
+      if (validBuyer(stored) && stored.name.trim()) {
+        setBuyer(stored);
+        return;
+      }
+      const account = readAccount(readLocal('account'));
+      if (account) setBuyer({ name: account.name, contact: account.email });
     });
     window.addEventListener('storage', refresh);
     return () => {

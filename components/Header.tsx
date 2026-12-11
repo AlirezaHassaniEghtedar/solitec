@@ -69,6 +69,9 @@ export default function Header() {
           >
             <Icon name="search" />
           </button>
+          <Link href="/account" aria-label="حساب کاربری" className="iconbtn accountlink">
+            <Icon name="user" />
+          </Link>
           <Link href="/cart" aria-label="سبد خرید" className="iconbtn">
             <Icon name="bag" />
           </Link>

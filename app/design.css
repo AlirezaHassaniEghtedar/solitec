@@ -2003,6 +2003,130 @@ p {
   }
 }
 
+/* ---------- Demo account ---------- */
+
+.accountform,
+.accountcard,
+.invoicehistory {
+  max-width: 660px;
+}
+
+.accountform,
+.accountcard {
+  display: grid;
+  gap: 18px;
+}
+
+.accountintro {
+  display: grid;
+  gap: 8px;
+}
+
+.accountintro h2 {
+  font-size: 1.32rem;
+}
+
+.accountintro p {
+  color: var(--muted);
+  font-size: 0.93rem;
+  line-height: 1.9;
+}
+
+.accounthead {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.accounthead h2 {
+  font-size: 1.35rem;
+}
+
+.accounthead p {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.accountbadge {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e6f1fc;
+  color: #0b63b7;
+  border: 1px solid #cfe1f3;
+}
+
+.accountmeta {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.accountmeta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.accountmeta dt {
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+
+.accountmeta dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.invoicehistory {
+  margin-top: 18px;
+}
+
+.invoicehistory h2 {
+  font-size: 1.12rem;
+  margin-bottom: 10px;
+}
+
+.invoicehistory ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.invoicehistory a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 0.9rem;
+}
+
+.invoicehistory a:hover {
+  border-color: #a8bccf;
+}
+
+@media (max-width: 480px) {
+  .accounthead {
+    align-items: flex-start;
+  }
+
+  .accountmeta div {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
 /* Home compare pair: two upright cards. The art keeps the full card width, so the
    landscape product shot fills a clean frame instead of a narrow side column. */
 .homepair {
