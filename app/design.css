@@ -2003,6 +2003,43 @@ p {
   }
 }
 
+/* Home compare pair: two upright cards. The art keeps the full card width, so the
+   landscape product shot fills a clean frame instead of a narrow side column. */
+.homepair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+}
+
+@media (max-width: 660px) {
+  .homepair {
+    grid-template-columns: 1fr;
+  }
+}
+
+.homepair .productcard {
+  display: flex;
+  align-items: stretch;
+}
+
+.homepair .productcard-link {
+  flex: 1 1 auto;
+}
+
+.homepair .productart {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1.9;
+  padding: clamp(6px, 1.4vw, 16px);
+  align-self: stretch;
+}
+
+.homepair .productart img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 /* Story copy: all chapters share one grid cell, so swapping text never moves a glyph.
    The old single heading changed width per chapter and added about 0.1 to CLS. */
 .copydeck {
