@@ -22,7 +22,7 @@ lib/articles.ts      محتوای آکادمی و کمک‌تابع‌های ج�
 | جست‌وجو | نرمال‌سازی فارسی، فیلتر و مرتب‌سازی | `lib/format.ts`، `lib/catalog/query.ts` |
 | مشاور | قواعد سازگاری و امتیازدهی | `lib/recommend.ts` |
 | سبد و سند | snapshot، اعتبارسنجی، جمع مبلغ | `lib/orders.ts`، `lib/local.ts` |
-| حساب نمایشی | نام، ایمیل، تاریخچهٔ پیش‌فاکتور | `lib/account.ts`، `components/Account.tsx` |
+| حساب دمو | نام، ایمیل، رمز، نشست سروری | `lib/account.ts`، `lib/server-auth.ts`، `lib/db.ts` |
 | محتوا | مقاله، فهرست، جست‌وجو | `lib/articles.ts` |
 | ویدیو | فراداده، طول، دسته، ویدیوهای مرتبط | `lib/videos.ts`، `public/video/` |
 | هیرو | مدل، دوربین، فصل‌ها | `components/story/*` |
@@ -40,31 +40,32 @@ lib/articles.ts      محتوای آکادمی و کمک‌تابع‌های ج�
 
 اگر روزی پایگاه داده اضافه شود، `Item` و `Offer` قرارداد خروجی API باقی می‌مانند و صفحه‌ها تغییر نمی‌کنند.
 
-## قراردادهای API آینده
-
-مسیرهای پیشنهادی برای فاز سرور (هنوز پیاده نشده‌اند):
+## API پیاده‌شده
 
 | متد و مسیر | ورودی | خروجی |
 | --- | --- | --- |
-| `GET /api/products` | `q, category, iface, capacity, inStock, sort` | `{ items: Item[], total: number }` |
-| `GET /api/products/[slug]` | — | `Item` |
-| `POST /api/advisor` | `Criteria` | `Advice[]` با `reasons` و `limitations` |
-| `POST /api/orders` | `CartLine[]` و شناسهٔ خریدار | `Bill` با `id` و `issued` |
-| `POST /api/business-requests` | اطلاعات سازمان | `{ id: string }` |
+| `POST /api/auth/register` | `name, email, password` | `201 { user }` یا `409` |
+| `POST /api/auth/login` | `email, password` | `200 { user }` یا `401` |
+| `POST /api/auth/logout` | — | `200 { ok }` و حذف کوکی |
+| `GET /api/auth/me` | کوکی نشست | `{ user }` یا `{ user: null }` |
+| `POST /api/business` | `org, contact, sku, qty, note` | `201 { request }` |
 
-منطق موجود در `lib/catalog/query.ts` و `lib/recommend.ts` خالص است و می‌تواند بدون تغییر در Route Handler یا سرویس جدا اجرا شود.
+کاتالوگ همچنان در `lib/catalog` است و API عمومی محصول ندارد؛ صفحه‌ها در Server Component مستقیم از همان داده می‌خوانند. مسیرهای آیندهٔ محصول و مشاور در `docs/ROADMAP.md` می‌مانند.
+
+همهٔ ورودی‌ها در Route Handler دوباره بررسی می‌شوند، نه فقط در فرم. اعتبارسنجی نام و ایمیل از `lib/account.ts` می‌آید و SKU سازمانی با `allOffers` کاتالوگ تطبیق داده می‌شود.
 
 ## احراز هویت و مجوز
 
-نسخهٔ فعلی یک حساب نمایشی دارد: `/account` نام و ایمیل را می‌گیرد و در `localStorage` همین مرورگر ذخیره می‌کند. هیچ رمز، نشست یا بررسی سمت سرور ندارد و در رابط هم همین را می‌گوید. پنل مدیریت و احراز هویت واقعی وجود ندارد. برای فاز بعد:
+حساب دمو اکنون روی سرور است:
 
-- نشست امن با کوکی `HttpOnly`، `SameSite=Lax` و `Secure`.
-- رمز عبور با هش کند و امکان بازیابی.
-- نقش‌ها: `customer`، `business`، `staff`، `admin`.
-- دسترسی به پیش‌فاکتور فقط برای مالک یا کارمند مجاز.
-- مسیرهای `/admin` پشت بررسی نقش و rate limit. ساختار پیشنهادی ماژول‌ها، جدول‌ها و نقش‌ها در `docs/ADMIN.md` آمده است.
+- `users` نام، ایمیل یکتا، نمک و هش `scrypt` را نگه می‌دارد.
+- `sessions` فقط هش SHA-256 توکن را ذخیره می‌کند؛ توکن خام فقط در کوکی است.
+- کوکی `silotec_session` با `HttpOnly`، `SameSite=Lax`، `Path=/` و عمر ۷ روز تنظیم می‌شود. `Secure` فقط با `SILOTEC_SECURE_COOKIE=1` روشن می‌شود، چون دمو روی HTTP محلی اجرا می‌شود.
+- ثبت‌نام و ورود rate limit سادهٔ درون‌حافظه دارند (بر اساس IP). این محدودیت برای یک process است و در خوشه کافی نیست.
+- `/admin` فقط برای ایمیل `ADMIN_EMAIL` باز است و داده را از همان SQLite می‌خواند. صفحه فقط خواندنی است.
+- نقش‌های `staff`، `editor` و مجوز ردیفی وجود ندارند. پیش‌فاکتور مالک سروری ندارد و همچنان در مرورگر است.
 
-تا آن زمان هیچ صفحه‌ای نباید ادعای ورود امن یا پنل عملیاتی کند.
+دادهٔ حساب در `localStorage` فقط یک کپی برای هم‌گام‌کردن سبد و اطلاعات خریدار است؛ مرجع، نشست سرور است و خروج از حساب هر دو کلید محلی را پاک می‌کند.
 
 ## ذخیره‌سازی سمت کلاینت
 
@@ -73,7 +74,7 @@ lib/articles.ts      محتوای آکادمی و کمک‌تابع‌های ج�
 | `silotec.v1.cart` | آرایهٔ `{sku, qty}` | `cleanCart` سقف موجودی و نوع داده را بررسی می‌کند |
 | `silotec.v1.buyer` | `{name, contact}` | `validBuyer` طول و نوع را بررسی می‌کند؛ با خروج از حساب پاک می‌شود |
 | `silotec.v1.invoice.<id>` | `Bill` کامل | `validBill` همهٔ فیلدها را بررسی می‌کند |
-| `silotec.v1.account` | `{name, email, since}` | `readAccount` نام، ایمیل و تاریخ را بررسی می‌کند |
+| `silotec.v1.account` | کپی نمایشی `{name, email, since}` برای سبد | `readAccount` آن را بررسی می‌کند؛ منبع اصلی نشست سرور است |
 | `silotec.v1.lastRequest` | رسید سازمانی | `isReceipt` |
 
 دادهٔ خراب باعث crash نمی‌شود؛ خواندن با `try/catch` انجام می‌شود و مقدار نامعتبر نادیده گرفته می‌شود.
@@ -100,12 +101,18 @@ lib/articles.ts      محتوای آکادمی و کمک‌تابع‌های ج�
 - محتوای HTML فقط از دادهٔ کد تولید می‌شود؛ ورودی کاربر به `dangerouslySetInnerHTML` نمی‌رود.
 - JSON-LD از دادهٔ ثابت ساخته می‌شود.
 - هیچ کلید یا اطلاعات تماس واقعی در مخزن نیست.
-- rate limit و CSRF در فاز سرور لازم است.
+- rate limit روی ثبت‌نام، ورود و فرم سازمانی هست. CSRF توکن ندارد؛ کوکی `SameSite=Lax` و بدنهٔ JSON همین‌منشأ Risk را کم می‌کند، اما برای تولید توکن CSRF لازم است.
 
 ## فایل و رسانه
 
 تصاویر کاتالوگ، پوستر هیرو، دو ویدیوی آکادمی و تصویر اشتراک‌گذاری محلی‌اند و با اسکریپت ساخته می‌شوند. ویدیوها با `preload="metadata"` بار می‌شوند و در بستهٔ JS نیستند. ساختار آینده برای ویدیو و فایل سنگین: Object Storage با URL امضاشده، جدول متادیتا و پخش جریانی؛ فایل‌ها نباید در بستهٔ اصلی قرار بگیرند.
 
+## پایگاه داده
+
+`lib/db.ts` یک فایل SQLite با `node:sqlite` باز می‌کند. مسیر پیش‌فرض `.data/silotec.db` است و با `SILOTEC_DB` عوض می‌شود. جدول‌ها با `CREATE TABLE IF NOT EXISTS` ساخته می‌شوند. سیاست WAL و کلید خارجی روشن است.
+
+محدودیت‌ها: SQLite برای یک process و ترافیک دمو مناسب است. برای چند نمونهٔ هم‌زمان، نقش‌ها، Audit Log و مهاجرت به PostgreSQL، مسیر در `docs/ADMIN.md` و `docs/ROADMAP.md` آمده است.
+
 ## استقرار
 
-راهنما در `docs/DEPLOYMENT.md` است. معماری فعلی یک Node.js process است و به سرویس جانبی نیاز ندارد.
+راهنما در `docs/DEPLOYMENT.md` است. معماری فعلی یک Node.js process با فایل SQLite است و به سرویس جانبی نیاز ندارد.

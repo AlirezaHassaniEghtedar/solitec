@@ -9,6 +9,7 @@ import {
   relatedProducts,
 } from '@/lib/store';
 import { Art, ProductCard } from '@/components/ProductCard';
+import ProductDiagram from '@/components/ProductDiagram';
 import { AddItem } from '@/components/Cart';
 import { money, numeral, param, type Query } from '@/lib/format';
 
@@ -68,6 +69,7 @@ export default async function Product({
       <div className="productlayout">
         <div className="productvisual">
           <Art item={product} priority />
+          <ProductDiagram category={product.category} form={product.form} />
           <ul className="artnotes">
             <li>
               <span>رابط</span>

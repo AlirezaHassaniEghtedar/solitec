@@ -638,6 +638,42 @@ p {
   background: #eef2f7;
 }
 
+.sidedrawing {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background-color: #fff;
+  background-image: linear-gradient(#e7eef6 1px, transparent 1px),
+    linear-gradient(90deg, #e7eef6 1px, transparent 1px);
+  background-size: 20px 20px;
+  overflow: hidden;
+}
+
+.sidedrawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: #2b5f8c;
+}
+
+.sidedrawing figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-3);
+  border-top: 1px solid var(--line);
+  background: #fff;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.sidedrawing figcaption b {
+  color: var(--ink-700);
+  font-size: 0.82rem;
+}
+
 .artnotes {
   list-style: none;
   margin: 0;
@@ -1165,6 +1201,37 @@ p {
   font-size: 0.88rem;
   color: var(--muted);
   line-height: 1.85;
+}
+
+.articleart {
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--ink-900);
+  border: 1px solid var(--line);
+  margin-bottom: var(--space-2);
+}
+
+.articleart img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.articlecover {
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  background: var(--ink-900);
+  border: 1px solid var(--line);
+  margin-bottom: var(--space-5);
+}
+
+.articlecover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .articlefoot {
@@ -2030,6 +2097,26 @@ p {
   color: var(--muted);
   font-size: 0.93rem;
   line-height: 1.9;
+}
+
+.accounttabs {
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.accounttabs button {
+  padding: 9px 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.accounttabs button.on {
+  color: var(--ink-900);
+  border-bottom-color: var(--blue-600);
 }
 
 .accounthead {

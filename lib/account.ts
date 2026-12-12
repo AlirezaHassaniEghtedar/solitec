@@ -34,6 +34,18 @@ export function accountEmailProblem(value: string): string {
   return '';
 }
 
+export const accountPasswordMin = 8;
+export const accountPasswordMax = 100;
+
+export function accountPasswordProblem(value: string): string {
+  if (!value) return 'رمز عبور را بنویسید.';
+  if (value.length < accountPasswordMin)
+    return 'رمز عبور باید دست‌کم ' + accountPasswordMin + ' نویسه باشد.';
+  if (value.length > accountPasswordMax)
+    return 'رمز عبور نباید بیشتر از ' + accountPasswordMax + ' نویسه باشد.';
+  return '';
+}
+
 export function accountProblem(input: AccountInput): string {
   return accountNameProblem(input.name) || accountEmailProblem(input.email);
 }

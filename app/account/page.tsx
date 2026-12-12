@@ -4,7 +4,7 @@ import Account from '@/components/Account';
 export const metadata = {
   title: 'حساب کاربری',
   description:
-    'ثبت‌نام نمایشی در همین مرورگر، دیدن پیش‌فاکتورهای ذخیره‌شده و خروج از حساب.',
+    'ثبت‌نام و ورود نمایشی با ایمیل و رمز، دیدن پیش‌فاکتورهای همین مرورگر و خروج از حساب.',
 };
 
 export default function Page() {
@@ -12,7 +12,7 @@ export default function Page() {
     <section className="shell compact">
       <PageTitle
         title="حساب کاربری"
-        description="نام و ایمیل خود را ثبت کنید تا پیش‌فاکتورهای این مرورگر زیر یک حساب جمع شوند."
+        description="با ایمیل و رمز وارد شوید یا حساب بسازید. پیش‌فاکتورهای این مرورگر زیر همان حساب می‌مانند."
       />
       <Account />
     </section>

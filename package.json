@@ -9,8 +9,9 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/domain.test.mjs tests/catalog.test.mjs tests/advisor.test.mjs tests/account.test.mjs tests/videos.test.mjs",
+    "test": "node --experimental-strip-types --test tests/domain.test.mjs tests/catalog.test.mjs tests/advisor.test.mjs tests/account.test.mjs tests/editorial.test.mjs tests/videos.test.mjs",
     "test:browser": "node tests/browser.mjs",
+    "test:server": "node --test tests/server.test.mjs",
     "test:story": "node tests/story.mjs",
     "test:recovery": "node tests/recovery.mjs"
   },

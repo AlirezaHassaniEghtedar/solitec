@@ -28,6 +28,27 @@
 - مدل سه‌بعدی در آزمون بازیابی حدود ۵٫۲ ثانیه بعد از بارگذاری دیده شد. همان محدودیت نرم‌افزاری.
 - این عددها lab هستند، نه دادهٔ میدانی. برای CWV واقعی باید روی دامنه و با کاربر واقعی سنجیده شود.
 
+## Lighthouse (lab، ۱۲ دسامبر ۲۰۲۶)
+
+| حالت | Performance | Accessibility | Best Practices | SEO | LCP | TBT | CLS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| دسکتاپ | ۶۹ | ۱۰۰ | ۱۰۰ | ۶۹ | ۰٫۷ ثانیه | ۲٬۲۸۰ میلی‌ثانیه | ۰٫۰۱۳ |
+| موبایل | ۶۰ | ۱۰۰ | ۱۰۰ | ۶۹ | ۳٫۵ ثانیه | ۶٬۵۸۰ میلی‌ثانیه | ۰٫۰۰۹ |
+
+- ابزار: Lighthouse ۱۲ با Chromium همراه Playwright، بدون throttling شبکه دستی، preset دسکتاپ و حالت پیش‌فرض موبایل.
+- LCP در موبایل همان پوستر هیرو (`/story/mobile-closed.webp`، ۲۳ کیلوبایت) است و با `fetchpriority=high` و `eager` بار می‌شود. تأخیر از حجم تصویر نیست؛ از اشغال رشتهٔ اصلی با راه‌اندازی WebGL در کروم نرم‌افزاری است.
+- TBT بالا با ساخت شیدرهای `MeshPhysicalMaterial` و محیط `RoomEnvironment` توضیح داده می‌شود. این عدد روی GPU واقعی قابل تکرار نیست و باید با دستگاه واقعی سنجیده شود. در آزمون قبلی با کش گرم، TBT به ۲٬۶ ثانیه رسید.
+- SEO ۶۹ طبیعی است: نسخهٔ دمو عمداً `noindex` است. Accessibility و Best Practices کامل‌اند.
+- این عددها lab هستند. LCP و INP میدانی فقط با کاربر واقعی و دامنهٔ منتشرشده اندازه‌گیری می‌شود.
+
+برای تکرار:
+
+```bash
+CHROME_PATH="<path to chrome.exe>" npx lighthouse@12 http://127.0.0.1:3141/ \
+  --only-categories=performance,accessibility,best-practices,seo \
+  --preset=desktop --output=json --output-path=.qa/lighthouse-desktop.json
+```
+
 ## اصلاح‌های انجام‌شده
 
 | مشکل | علت | اصلاح |

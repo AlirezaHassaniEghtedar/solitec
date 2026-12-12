@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -39,6 +40,7 @@ export async function generateMetadata({
       modifiedTime: article.updatedAt,
       authors: [article.author],
       tags: article.tags,
+      images: [{ url: article.cover, width: 960, height: 640 }],
     },
   };
 }
@@ -112,6 +114,17 @@ export default async function Article({ params }: { params: Params }) {
           <span>{article.readingTime} دقیقه مطالعه</span>
         </p>
       </header>
+
+      <figure className="articlecover">
+        <Image
+          src={article.cover}
+          alt=""
+          width={960}
+          height={640}
+          priority
+          sizes="(max-width: 900px) 90vw, 1100px"
+        />
+      </figure>
 
       <div className="articletools">
         <ShareButton title={article.title} />

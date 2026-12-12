@@ -4,16 +4,17 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { readLocal, removeLocal, writeLocal } from '@/lib/local';
 import {
-  accountProblem,
-  makeAccount,
-  readAccount,
-  type Account as Profile,
+  accountEmailProblem,
+  accountNameProblem,
+  accountPasswordProblem,
 } from '@/lib/account';
 import { billTotal, validBill } from '@/lib/orders';
 import { money } from '@/lib/format';
 import { Icon } from './Icons';
 
+type Session = { id: number; name: string; email: string; since: string };
 type History = { id: string; issued: string; total: number };
+type Mode = 'login' | 'register';
 
 const faDate = (iso: string) =>
   new Intl.DateTimeFormat('fa-IR', { dateStyle: 'long' }).format(new Date(iso));
@@ -36,71 +37,155 @@ function readInvoices(): History[] {
 }
 
 export default function Account() {
-  const [account, setAccount] = useState<Profile | null | undefined>(undefined);
+  const [account, setAccount] = useState<Session | null | undefined>(undefined);
+  const [admin, setAdmin] = useState(false);
   const [history, setHistory] = useState<History[]>([]);
+  const [mode, setMode] = useState<Mode>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      setAccount(readAccount(readLocal('account')));
-      setHistory(readInvoices());
-    });
-    return () => cancelAnimationFrame(frame);
+    let live = true;
+    fetch('/api/auth/me')
+      .then((response) => response.json())
+      .then((data: { user: Session | null; admin?: boolean }) => {
+        if (!live) return;
+        setAccount(data.user);
+        setAdmin(Boolean(data.user && data.admin));
+        if (data.user) writeLocal('account', data.user);
+        else removeLocal('account');
+      })
+      .catch(() => live && setAccount(null));
+    const frame = requestAnimationFrame(() => setHistory(readInvoices()));
+    return () => {
+      live = false;
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
-  function signIn(event: React.FormEvent) {
+  function switchMode(next: Mode) {
+    setMode(next);
+    setError('');
+    setPassword('');
+    if (next === 'login') setName('');
+  }
+
+  async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const problem = accountProblem({ name, email });
+    const problem =
+      (mode === 'register' ? accountNameProblem(name) : '') ||
+      accountEmailProblem(email) ||
+      accountPasswordProblem(password);
     if (problem) {
       setError(problem);
       return;
     }
-    const next = makeAccount({ name, email }, new Date().toISOString());
-    if (!writeLocal('account', next)) {
-      setError('مرورگر اجازهٔ ذخیرهٔ حساب را نداد.');
-      return;
-    }
+    setBusy(true);
     setError('');
-    setAccount(next);
+    try {
+      const payload =
+        mode === 'register'
+          ? JSON.stringify({ name, email, password })
+          : JSON.stringify({ email, password });
+      const response = await fetch(
+        mode === 'register' ? '/api/auth/register' : '/api/auth/login',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: payload,
+        },
+      );
+      const data = (await response.json().catch(() => ({}))) as {
+        user?: Session;
+        admin?: boolean;
+        error?: string;
+      };
+      if (!response.ok || !data.user) {
+        setError(data.error || (mode === 'register' ? 'ساخت حساب انجام نشد.' : 'ورود انجام نشد.'));
+        return;
+      }
+      writeLocal('account', data.user);
+      setAccount(data.user);
+      setAdmin(Boolean(data.admin));
+      setName('');
+      setEmail('');
+      setPassword('');
+      setHistory(readInvoices());
+    } catch {
+      setError('ارتباط با سرور برقرار نشد.');
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function signOut() {
+  async function signOut() {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // The local copy still has to leave with the session.
+    }
     // The buyer details may be a copy of the account, so they leave with it.
     removeLocal('account');
     removeLocal('buyer');
     setAccount(null);
+    setAdmin(false);
+    setMode('login');
     setName('');
     setEmail('');
+    setPassword('');
   }
 
   if (account === undefined) return <p>در حال خواندن حساب…</p>;
 
   if (!account)
     return (
-      <form className="surface accountform" onSubmit={signIn} noValidate>
+      <form className="surface accountform" onSubmit={submit} noValidate>
         <div className="accountintro">
-          <h2>ثبت‌نام و ورود</h2>
+          <h2>حساب نمایشی</h2>
           <p>
-            نام و ایمیل را وارد کنید تا سفارش‌ها و پیش‌فاکتورهای همین مرورگر زیر
-            یک حساب جمع شوند. این حساب نمایشی است و رمز عبور ندارد.
+            ورود با ایمیل و رمز، یا ساخت حساب تازه روی سرور همین دمو. اگر ایمیل
+            قبلاً ثبت شده باشد، از بخش ورود استفاده کنید.
           </p>
         </div>
+        <div className="accounttabs" role="tablist" aria-label="ورود یا ثبت‌نام">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'login'}
+            className={mode === 'login' ? 'on' : ''}
+            onClick={() => switchMode('login')}
+          >
+            ورود
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'register'}
+            className={mode === 'register' ? 'on' : ''}
+            onClick={() => switchMode('register')}
+          >
+            ثبت‌نام
+          </button>
+        </div>
         <div className="fields">
-          <label className="field">
-            نام و نام خانوادگی
-            <input
-              name="accountName"
-              autoComplete="name"
-              maxLength={60}
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                setError('');
-              }}
-            />
-          </label>
+          {mode === 'register' && (
+            <label className="field">
+              نام و نام خانوادگی
+              <input
+                name="accountName"
+                autoComplete="name"
+                maxLength={60}
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setError('');
+                }}
+              />
+            </label>
+          )}
           <label className="field">
             ایمیل
             <input
@@ -116,17 +201,35 @@ export default function Account() {
               }}
             />
           </label>
+          <label className="field">
+            رمز عبور
+            <input
+              name="accountPassword"
+              type="password"
+              dir="ltr"
+              autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+              minLength={8}
+              maxLength={100}
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                setError('');
+              }}
+            />
+          </label>
         </div>
         <div className="actions">
-          <button className="primary" type="submit">
-            ثبت‌نام و ورود
+          <button className="primary" type="submit" disabled={busy}>
+            {mode === 'register' ? 'ساخت حساب' : 'ورود به حساب'}
           </button>
         </div>
         <p className="error" role="status">
           {error}
         </p>
         <p className="hint">
-          هیچ داده‌ای به سرور فرستاده نمی‌شود. برای پاک‌کردن حساب، خارج شوید.
+          حساب روی سرور دمو در SQLite ذخیره می‌شود. رمز با scrypt هش می‌شود و
+          در مرورگر ذخیره نمی‌شود. پیش‌فاکتورها همچنان فقط در همین مرورگر
+          می‌مانند.
         </p>
       </form>
     );
@@ -152,7 +255,7 @@ export default function Account() {
           </div>
           <div>
             <dt>نوع حساب</dt>
-            <dd>نمایشی، فقط روی این مرورگر</dd>
+            <dd>{admin ? 'مدیر، SQLite دمو' : 'سروری، SQLite دمو'}</dd>
           </div>
           <div>
             <dt>پیش‌فاکتورهای ذخیره‌شده</dt>
@@ -160,7 +263,12 @@ export default function Account() {
           </div>
         </dl>
         <div className="actions">
-          <Link className="primary" href="/shop">
+          {admin && (
+            <Link className="primary adminlink" href="/admin">
+              ورود به داشبورد مدیریت
+            </Link>
+          )}
+          <Link className={admin ? 'secondary' : 'primary'} href="/shop">
             ادامهٔ خرید
           </Link>
           <Link className="secondary" href="/cart">

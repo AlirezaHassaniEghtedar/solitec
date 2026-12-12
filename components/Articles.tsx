@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { articles, formatDate, type Article } from '@/lib/articles';
 
@@ -11,6 +12,7 @@ export type ArticleSummary = Pick<
   | 'readingTime'
   | 'publishedAt'
   | 'author'
+  | 'cover'
 >;
 
 export function toSummary(article: Article): ArticleSummary {
@@ -23,6 +25,7 @@ export function toSummary(article: Article): ArticleSummary {
     readingTime: article.readingTime,
     publishedAt: article.publishedAt,
     author: article.author,
+    cover: article.cover,
   };
 }
 
@@ -36,6 +39,16 @@ export function ArticleCard({
   return (
     <article className={featured ? 'articlecard featured' : 'articlecard'}>
       <Link href={'/academy/' + article.slug}>
+        <span className="articleart">
+          <Image
+            src={article.cover}
+            alt=""
+            width={960}
+            height={640}
+            unoptimized
+            loading="lazy"
+          />
+        </span>
         <span className="section-tag">{article.category}</span>
         <h3>{article.title}</h3>
         <p>{article.description}</p>

@@ -53,6 +53,9 @@ try {
     (await page.locator('.buyprice').innerText()).includes('۱۲٬۸۵۰٬۰۰۰'),
   );
   assert.ok((await page.locator('.specs').innerText()).includes('PCIe 4.0'));
+  assert.equal(await page.locator('.sidedrawing svg').count(), 1);
+  assert.ok((await page.locator('.sidedrawing figcaption').innerText()).includes('نمای شماتیک'));
+  assert.ok((await page.locator('.sidedrawing figcaption').innerText()).includes('۸۰ × ۲۲'));
   assert.ok(await page.locator('.faqlist details').first().isVisible());
   assert.ok((await page.locator('.cataloggrid .productcard').count()) >= 2);
 
@@ -138,6 +141,7 @@ try {
 
   await visit('/academy');
   assert.equal(await page.locator('.articlebrowser .articlecard').count(), 10);
+  assert.equal(await page.locator('.articlebrowser .articleart img').count(), 10);
   await page.getByRole('searchbox').fill('SATA');
   assert.ok((await page.locator('.articlebrowser .articlecard').count()) >= 1);
   await page.getByRole('searchbox').fill('');
@@ -165,6 +169,7 @@ try {
   assert.equal(await page.locator('.articlesection').count(), 4);
   assert.equal(await page.locator('.toc a').count(), 4);
   assert.ok((await page.locator('aside.toc').innerText()).includes('فهرست مطالب'));
+  assert.ok(await page.locator('.articlecover img').isVisible());
   assert.ok(
     (await page.locator('script[type="application/ld+json"]').first().innerText()).includes(
       'Article',
@@ -176,6 +181,28 @@ try {
     .getByRole('progressbar', { name: 'پیشرفت مطالعه' })
     .getAttribute('aria-valuenow');
   assert.ok(Number(progress) >= 90);
+  const relatedHref = await page
+    .locator('.articlegrid .articlecard a')
+    .first()
+    .getAttribute('href');
+  assert.match(relatedHref, /^\/academy\/[a-z0-9-]+$/);
+  await page.locator('.articlegrid .articlecard a').first().click();
+  await page.waitForURL('**' + relatedHref);
+  await page.waitForSelector('.articlesection');
+
+  await visit('/');
+  await page.getByRole('button', { name: 'باز کردن منو' }).click();
+  assert.equal(await page.locator('.navlinks.open').count(), 1);
+  assert.equal(
+    await page.getByRole('button', { name: 'بستن منو' }).getAttribute('aria-expanded'),
+    'true',
+  );
+  await page
+    .getByRole('navigation', { name: 'منوی اصلی' })
+    .getByRole('link', { name: 'فروشگاه' })
+    .click();
+  await page.waitForURL('**/shop');
+  assert.equal(await page.locator('.navlinks.open').count(), 0);
 
   await visit('/business');
   await page.getByRole('button', { name: 'ثبت درخواست نمایشی' }).click();
@@ -208,15 +235,20 @@ try {
   assert.ok((await page.locator('h1').innerText()).includes('سیلوتک'));
   assert.ok((await page.locator('.aboutside').innerText()).includes('نمایشی'));
 
+  const accountEmail = 'test+' + Date.now() + '@example.com';
   await visit('/account');
   await page.waitForSelector('.accountform');
   assert.ok((await page.locator('.accountintro').innerText()).includes('نمایشی'));
+  await page.getByRole('tab', { name: 'ثبت‌نام' }).click();
   await field('accountName').fill('کاربر آزمایشی');
-  await field('accountEmail').fill('test@example.com');
-  await page.getByRole('button', { name: 'ثبت‌نام و ورود' }).click();
+  await field('accountEmail').fill(accountEmail);
+  await field('accountPassword').fill('demo-pass-123');
+  await page.getByRole('button', { name: 'ساخت حساب' }).click();
   await page.waitForSelector('.accountcard');
   assert.ok((await page.locator('.accountcard').innerText()).includes('کاربر آزمایشی'));
-  assert.ok((await page.locator('.accountcard').innerText()).includes('test@example.com'));
+  assert.ok((await page.locator('.accountcard').innerText()).includes(accountEmail));
+  assert.ok((await page.locator('.accountcard').innerText()).includes('SQLite'));
+  assert.equal(await page.locator('.adminlink').count(), 0);
   assert.ok((await page.locator('.invoicehistory').innerText()).includes('ST-'));
   await page.reload();
   await page.waitForSelector('.accountcard');
@@ -227,10 +259,10 @@ try {
   await page.getByRole('link', { name: 'مشاهدهٔ سبد' }).click();
   await page.waitForSelector('.buyerform');
   await field('buyerName').fill('کاربر آزمایشی');
-  await field('buyerContact').fill('test@example.com');
+  await field('buyerContact').fill(accountEmail);
   assert.ok(
     (await page.evaluate(() => localStorage.getItem('silotec.v1.buyer'))).includes(
-      'test@example.com',
+      accountEmail,
     ),
   );
   await visit('/account');
@@ -244,10 +276,10 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem('silotec.v1.buyer')), null);
   await visit('/account');
   await page.waitForSelector('.accountform');
-  await page.waitForSelector('.accountform');
+  await page.getByRole('tab', { name: 'ثبت‌نام' }).click();
   await field('accountName').fill('ک');
   await field('accountEmail').fill('bad');
-  await page.getByRole('button', { name: 'ثبت‌نام و ورود' }).click();
+  await page.getByRole('button', { name: 'ساخت حساب' }).click();
   assert.ok((await page.locator('.accountform .error').innerText()).includes('نام'));
 
   for (const url of [
